@@ -1,0 +1,62 @@
+name: APK Derle
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Proje zip'ini ac
+        run: |
+          if [ -f proje.zip ]; then unzip -q proje.zip -d oyun; fi
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Android paketlerini kur
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Godot 4.8 ve export sablonlarini indir
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          chmod +x godot
+          unzip -q Godot_v4.8-stable_export_templates.tpz -d tpl
+          mkdir -p ~/.local/share/godot/export_templates/4.8.stable
+          mv tpl/templates/* ~/.local/share/godot/export_templates/4.8.stable/
+
+      - name: Debug keystore olustur
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: APK derle
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build
+          ./godot --headless --path oyun --import || true
+          ./godot --headless --path oyun --export-debug "Android" ${{ github.workspace }}/build/DemirSancak.apk
+
+      - name: APK'yi yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: DemirSancak-APK
+          path: build/DemirSancak.apk
