@@ -39,6 +39,14 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates/4.8.stable
           mv tpl/templates/* ~/.local/share/godot/export_templates/4.8.stable/
 
+      - name: Proje ayarini duzelt (ETC2/ASTC)
+        run: |
+          if grep -q '^\[rendering\]' oyun/project.godot; then
+            sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' oyun/project.godot
+          else
+            printf '\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n' >> oyun/project.godot
+          fi
+
       - name: Debug keystore olustur
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
